@@ -50,7 +50,7 @@ jobs:
       # For now, exclude //fifo/fpv/... //cdc/fpv/... as they are known to be very slow.
       run: |
         bazel query 'tests(//...) intersect attr(tags, "jg", //...)' \
-          | grep -v -E '//fifo/fpv:|//cdc/fpv:' \
+          | grep -v -E '^//(fifo|cdc)/fpv[:/]' \
           | shuf -n 1000 \
           | xargs -r bazel test --action_env=PATH --noshow_loading_progress --test_output=summary --test_timeout=60 2>&1 \
           | tee .bazel-test-jg.log
