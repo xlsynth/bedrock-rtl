@@ -21,14 +21,16 @@
 [![open bugs](https://img.shields.io/github/issues/xlsynth/bedrock-rtl/bug?label=bugs)](https://github.com/xlsynth/bedrock-rtl/issues?q=is%3Aissue%20state%3Aopen%20label%3Abug)
 
 [![CI on main](https://github.com/xlsynth/bedrock-rtl/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/xlsynth/bedrock-rtl/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
-[![Nightly Tests on main](https://github.com/xlsynth/bedrock-rtl/actions/workflows/nightly.yml/badge.svg?branch=main&event=schedule)](https://github.com/xlsynth/bedrock-rtl/actions/workflows/nightly.yml?query=branch%3Amain+event%3Aschedule)
 [![CI run and commit](https://img.shields.io/endpoint?url=https://xlsynth.github.io/bedrock-rtl/badges/run.json)](https://github.com/xlsynth/bedrock-rtl/actions/workflows/ci.yml?query=branch%3Amain)
 [![Dashboard source run](https://img.shields.io/endpoint?url=https://xlsynth.github.io/bedrock-rtl/badges/report.json)](https://xlsynth.github.io/bedrock-rtl/)
 
 The CI snapshot and Report badges identify the runs that supplied the counts
 and the [test report](https://xlsynth.github.io/bedrock-rtl/). CI can refresh
-the counts while keeping an older report. Each Nightly run's Summary shows
-how many Bazel targets passed or timed out.
+the counts while keeping an older report.
+
+To run the build and JasperGold tests manually, open
+[Nightly Tests](https://github.com/xlsynth/bedrock-rtl/actions/workflows/nightly.yml)
+and select **Run workflow**. The run summary shows how many Bazel targets passed or timed out.
 
 High quality and composable RTL libraries in SystemVerilog
 
