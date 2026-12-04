@@ -1,10 +1,6 @@
 name: Nightly Tests
 
-# Run once a day at midnight Pacific Daylight Time.
-# Note: GitHub Actions cron is in UTC.
 on:
-  schedule:
-    - cron: '0 7 * * *'  # Daily at 07:00 UTC → 00:00 PDT
   workflow_dispatch:     # Allow manual triggering
 
 # Only allow one pipeline to run at a time.
@@ -44,7 +40,7 @@ jobs:
       id: test
       # Use --test_output=summary to suppress log output, even on failure (proprietary EDA tool output may be sensitive).
       #
-      # Set a timeout of 60 seconds per test and randomly sample 1000 tests to run every night, since there are tens of
+      # Set a timeout of 60 seconds per test and randomly sample 1000 tests per run, since there are tens of
       # thousands of tests and we have very few licenses.
       #
       # For now, exclude //fifo/fpv/... //cdc/fpv/... as they are known to be very slow.
