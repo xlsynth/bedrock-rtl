@@ -793,6 +793,7 @@ module br_amba_iso_resp_tracker #(
     // Wait for that slot to be empty instead of bypassing a same-cycle pop into VALID.
     assign downstream_axvalid = upstream_axvalid && can_accept_new_req &&
                                 (downstream_axready || !tracker_fifo_pop_valid[0]);
+    `BR_UNUSED(staging_fifo_push_ready)
     `BR_ASSERT_IMPL(downstream_ax_transfer_equiv_a,
                     downstream_axready |-> downstream_axvalid ==
                     (upstream_axvalid && staging_fifo_push_ready && can_accept_new_req))
