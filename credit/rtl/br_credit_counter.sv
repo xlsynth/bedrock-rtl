@@ -20,8 +20,8 @@
 // This module prevents credit underflow by deasserting the decr_ready signal
 // which insufficient credit is available.
 //
-// The user is responsible for ensuring the credit counter never overflows.
-// This is checked by assertions.
+// The counter must have room for the increment before any same-cycle
+// decrement. A returned credit may be spent immediately.
 //
 // The actual data (flits) do not flow through this module.
 //
@@ -174,6 +174,8 @@ module br_credit_counter #(
 `endif  // BR_DISABLE_INTG_CHECKS
 `endif  // BR_ASSERT_ON
 
+  // Check the intermediate sum independently of whether a decrement is accepted.
+  `BR_ASSERT_INTG(no_overflow_on_incr_a, incr_valid |-> ({1'b0, value} + incr) <= MaxValue)
   `BR_ASSERT_INTG(no_overflow_or_underflow_a, value_extended_next <= MaxValue)
 
   // Ensure the credit counter goes through the full range to help ensure

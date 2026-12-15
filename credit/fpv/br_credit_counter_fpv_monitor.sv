@@ -42,10 +42,9 @@ module br_credit_counter_fpv_monitor #(
 );
 
   // ----------FV modeling code----------
-  logic [ValueWidth:0] fv_credit_cnt;
-  logic [ValueWidth-1:0] fv_initial_value;
-  logic [ValueWidth-1:0] fv_value;
-  logic [ValueWidth-1:0] fv_available;
+  logic [ ValueWidth-1:0] fv_initial_value;
+  logic [ ValueWidth-1:0] fv_value;
+  logic [ ValueWidth-1:0] fv_available;
   logic [ChangeWidth-1:0] fv_incr;
   logic [ChangeWidth-1:0] fv_decr;
 
@@ -53,7 +52,6 @@ module br_credit_counter_fpv_monitor #(
   assign fv_decr = {ChangeWidth{decr_valid & decr_ready}} & decr;
   // flop initial_value after rst
   `BR_REGI(fv_initial_value, fv_initial_value, initial_value)
-  `BR_REGI(fv_credit_cnt, fv_credit_cnt + fv_incr - fv_decr, MaxValue)
   `BR_REGI(fv_value, fv_value + fv_incr - fv_decr, initial_value)
   assign fv_available = (fv_value + fv_incr) > withhold ? (fv_value + fv_incr - withhold) : 'd0;
 
@@ -61,8 +59,8 @@ module br_credit_counter_fpv_monitor #(
   `BR_ASSUME(withhold_a, withhold <= MaxValue)
   `BR_ASSUME(incr_a, incr_valid |-> incr <= MaxIncrement)
   `BR_ASSUME(decr_a, decr_valid |-> decr <= MaxDecrement)
-  `BR_ASSUME(no_spurious_incr_valid_a,
-             incr_valid |-> (fv_credit_cnt + fv_incr - fv_decr) <= MaxValue)
+  // A same-cycle decrement cannot create space for an incoming credit.
+  `BR_ASSUME(no_spurious_incr_valid_a, incr_valid |-> ({1'b0, fv_value} + incr) <= MaxValue)
   if (EnableCoverZeroIncrement) begin : gen_assume_zero_increment_ok
     `BR_COVER(zero_increment_c, incr_valid && incr == 'd0)
   end else begin : gen_assume_nonzero_increment
@@ -98,7 +96,7 @@ module br_credit_counter_fpv_monitor #(
   // serviceable, so the empty/no-increment antecedent is unreachable unless decr can be zero.
   if (!(EnableAssertAlwaysDecr && EnableAssertNoDecrementBackpressure &&
         !EnableCoverZeroDecrement)) begin : gen_decr_ready_sanity
-    `BR_ASSERT(decr_ready_sanity_a, (fv_credit_cnt == 'd0) && (fv_incr == 'd0) |-> fv_decr == 'd0)
+    `BR_ASSERT(decr_ready_sanity_a, (fv_value == 'd0) && (fv_incr == 'd0) |-> fv_decr == 'd0)
   end
   // Cover the ready contract for all serviceable decrement requests, including decr == 0.
   `BR_ASSERT(decr_ready_forward_progress_a, decr_valid && decr <= fv_available |-> decr_ready)

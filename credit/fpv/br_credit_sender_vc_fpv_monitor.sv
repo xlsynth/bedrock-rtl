@@ -99,8 +99,10 @@ module br_credit_sender_vc_fpv_monitor #(
     `BR_ASSUME(legal_pop_credit_a, pop_credit[n] <= PopCreditMaxChange)
     `BR_ASSUME(pop_credit_liveness_a,
                fv_pop_credit_cnt[n] < fv_max_credit[n] |-> s_eventually |pop_credit[n])
+    // A registered pop represents a push accepted on the previous cycle.
     `BR_ASSUME(no_spurious_pop_credit_a,
-               (fv_max_credit[n] - fv_pop_credit_cnt[n] + fv_pop_valid_n) >= pop_credit[n])
+               ({1'b0, fv_pop_credit_cnt[n]} + pop_credit[n]) <=
+               ({1'b0, fv_max_credit[n]} + (RegisterPopOutputs && fv_pop_valid_n)))
 
     if (!EnableCoverPushBackpressure &&
         EnableAssertNoPushBackpressure) begin : gen_no_push_backpressure
