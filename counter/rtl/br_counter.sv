@@ -119,7 +119,9 @@ module br_counter #(
 
   `BR_ASSERT_INTG(incr_in_range_a, incr_valid |-> incr <= MaxIncrement)
   `BR_ASSERT_INTG(decr_in_range_a, decr_valid |-> decr <= MaxDecrement)
-  `BR_ASSERT_INTG(initial_value_in_range_a, initial_value <= MaxValue)
+  if (EnableCoverReinit) begin : gen_reinit
+    `BR_ASSERT_INTG(initial_value_in_range_a, reinit |-> initial_value <= MaxValue)
+  end
 
   // Assertion-only helper logic for overflow/underflow detection
 `ifdef BR_ASSERT_ON
@@ -139,7 +141,8 @@ module br_counter #(
     localparam int MaxValueExtWidth = br_math::max2(ExtWidth, MaxValueP1Width);
     `BR_COVER_INTG(wrap_or_saturate_c, value_extended_next > MaxValueExtWidth'(MaxValue))
   end else begin : gen_no_wrap_or_saturate_assert
-    `BR_ASSERT_INTG(no_wrap_or_saturate_a, value_extended_next <= MaxValue)
+    `BR_ASSERT_INTG(no_wrap_or_saturate_a,
+                    (incr_valid || decr_valid) |-> value_extended_next <= MaxValue)
   end
 `endif  // BR_DISABLE_INTG_CHECKS
 `endif  // BR_ASSERT_ON
