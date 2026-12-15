@@ -716,6 +716,24 @@ br_verilog_fpv_test_tools_suite(
 )
 
 br_verilog_fpv_test_tools_suite(
+    name = "br_amba_axi_isolate_sub_static_read_valid_guard",
+    elab_opts = [
+        "-parameter AddrWidth 16",
+        "-parameter AwMaxOutstanding 4",
+        "-parameter ArMaxOutstanding 4",
+        "-parameter AwAxiIdCount 2",
+        "-parameter ArAxiIdCount 2",
+        "-parameter MaxAxiBurstLen 256",
+        "-parameter UseDynamicFifoForReadTracker 0",
+        "-parameter StaticPerIdReadTrackerFifoDepth 1",
+        "-parameter EnableStaticReadValidGuard 1",
+    ],
+    tools = {"jg": "br_amba_axi_isolate_sub_fpv.jg.tcl"},
+    top = "br_amba_axi_isolate_sub",
+    deps = [":br_amba_axi_isolate_sub_fpv_monitor"],
+)
+
+br_verilog_fpv_test_tools_suite(
     name = "br_amba_axi_isolate_sub_single_id_aw1_ar1",
     elab_opts = [
         "-parameter AddrWidth 16",
