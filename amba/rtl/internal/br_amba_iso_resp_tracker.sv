@@ -79,6 +79,8 @@ module br_amba_iso_resp_tracker #(
     // Enable tracking of WLAST for write responses. Set to 1 for write
     // tracking, 0 for read tracking.
     parameter bit EnableWlastTracking = 1,
+    // Cut the response pop path to VALID for multi-ID burst reads with one static entry per ID.
+    parameter bit EnableStaticReadValidGuard = 0,
     localparam int AxiBurstLenWidth = br_math::clamped_clog2(MaxAxiBurstLen)
 ) (
     input logic clk,
@@ -786,8 +788,23 @@ module br_amba_iso_resp_tracker #(
   end else begin : gen_general_ready
     assign upstream_axready = downstream_axready && staging_fifo_push_ready && can_accept_new_req;
   end
-  assign downstream_axvalid = upstream_axvalid && staging_fifo_push_ready && can_accept_new_req;
-  assign downstream_axid = upstream_axid;
+
+  if (EnableStaticReadValidGuard && !EnableWlastTracking && !UseDynamicFifo &&
+      !SingleIdOnly && !SingleBeatOnly && PerIdFifoDepth == 1) begin : gen_single_entry_read_valid
+    // The count guarantees space on transfer. When stalled, the idle demux selects ID 0.
+    // Wait for that slot to be empty instead of bypassing a same-cycle pop into VALID.
+    assign downstream_axvalid = upstream_axvalid && can_accept_new_req &&
+                                (downstream_axready || !tracker_fifo_pop_valid[0]);
+    `BR_UNUSED(staging_fifo_push_ready)
+    `BR_ASSERT_IMPL(downstream_ax_transfer_equiv_a,
+                    downstream_axready |-> downstream_axvalid ==
+                    (upstream_axvalid && staging_fifo_push_ready && can_accept_new_req))
+    `BR_ASSERT_IMPL(downstream_axvalid_subset_a, downstream_axvalid |-> staging_fifo_push_ready)
+  end else begin : gen_general_valid
+    assign downstream_axvalid = upstream_axvalid && staging_fifo_push_ready && can_accept_new_req;
+  end
+
+  assign downstream_axid  = upstream_axid;
   assign downstream_axlen = upstream_axlen;
 
   //

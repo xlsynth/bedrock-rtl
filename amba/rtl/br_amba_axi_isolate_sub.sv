@@ -121,6 +121,10 @@ module br_amba_axi_isolate_sub #(
     // tracker FIFO. Has no effect if ArAxiIdCount == 1 or
     // UseDynamicFifoForReadTracker == 0.
     parameter int DynamicFifoRegisterDeallocation = 1,
+    // Cut the response pop path to ARVALID for multi-ID burst reads with one static
+    // FIFO entry per ID. While stalled, ARVALID can wait for ID 0 to become empty.
+    // Has no effect in other configurations.
+    parameter bit EnableStaticReadValidGuard = 0,
     //
     localparam int AxiBurstLenWidth = br_math::clamped_clog2(MaxAxiBurstLen),
     localparam int StrobeWidth = DataWidth / 8
@@ -490,6 +494,7 @@ module br_amba_axi_isolate_sub #(
       // MaxAxiBurstLen response beats per read transaction
       .MaxAxiBurstLen(MaxAxiBurstLen),
       .EnableWlastTracking(0),
+      .EnableStaticReadValidGuard(EnableStaticReadValidGuard),
       .UseDynamicFifo(UseDynamicFifoForReadTracker),
       .PerIdFifoDepth(StaticPerIdReadTrackerFifoDepth)
   ) br_amba_iso_resp_tracker_r (
