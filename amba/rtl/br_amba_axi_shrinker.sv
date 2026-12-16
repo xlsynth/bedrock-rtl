@@ -821,7 +821,9 @@ module br_amba_axi_shrinker #(
           br_amba::AxiBurstLenWidth + br_amba::AxiBurstSizeWidth +
           br_amba::AxiBurstTypeWidth + br_amba::AxiProtWidth +
           ARUserWidth
-        )
+        ),
+        // A stalled AR occupies the only read slot, blocking the next push.
+        .EnableCoverPushBackpressure(MaxOutstandingReqs > 1)
     ) br_flow_reg_fwd_narrow_ar (
         .clk,
         .rst,

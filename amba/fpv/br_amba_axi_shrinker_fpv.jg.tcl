@@ -16,10 +16,12 @@ cover -disable *monitor.w_fifo.gen_Bypass_ast.no_push_full_a:precondition1
 # br_flow_fork ties select to all ones, so the zero-select precondition is unreachable.
 assert -disable {br_amba_axi_shrinker.br_flow_fork_aw.br_flow_fork_select_multihot.always_ready_when_unselected_a}
 
-# With unregistered wide responses, the read tracker and narrow R stage cannot
-# fill the wide checker's oversized read table. Keep the overflow assumption;
-# exclude only its unreachable full-table precondition.
-if {$param_list(RegisterWideOutputs) eq "1'b0"} {
+# Without a wide R register, the read tracker and narrow R stage cannot fill
+# the wide checker's read table. With one read slot and WriteFifoDepth=1, the
+# table has four entries but even with both R registers only three reads can
+# be pending. Keep the overflow assumption and skip only its full-table cover.
+if {$param_list(RegisterWideOutputs) eq "1'b0" ||
+    ($param_list(MaxOutstandingReqs) == 1 && $param_list(WriteFifoDepth) == 1)} {
   cover -disable *monitor.wide.genPropChksRDInf.genNoRdTblOverflow.master_ar_rd_tbl_no_overflow:precondition1
 }
 
