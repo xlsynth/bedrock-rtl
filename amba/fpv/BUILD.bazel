@@ -481,6 +481,22 @@ br_verilog_fpv_test_tools_suite(
     deps = [":br_amba_axi_shrinker_fpv_monitor"],
 )
 
+# Both read IDs share the only outstanding request slot.
+br_verilog_fpv_test_tools_suite(
+    name = "br_amba_axi_shrinker_single_outstanding",
+    elab_opts = [
+        "-parameter WideDataWidth 16",
+        "-parameter NarrowDataWidth 8",
+        "-parameter IdWidth 1",
+        "-parameter MaxOutstandingReqs 1",
+    ],
+    tools = {
+        "jg": "br_amba_axi_shrinker_fpv.jg.tcl",
+    },
+    top = "br_amba_axi_shrinker",
+    deps = [":br_amba_axi_shrinker_fpv_monitor"],
+)
+
 # Bedrock-RTL AXI4-Lite Write Arbiter
 
 verilog_library(
