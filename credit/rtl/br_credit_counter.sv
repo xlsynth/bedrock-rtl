@@ -20,8 +20,8 @@
 // This module prevents credit underflow by deasserting the decr_ready signal
 // which insufficient credit is available.
 //
-// The counter must have room for the increment before any same-cycle
-// decrement. A returned credit may be spent immediately.
+// The user is responsible for ensuring the credit counter never overflows.
+// This is checked by assertions.
 //
 // The actual data (flits) do not flow through this module.
 //
