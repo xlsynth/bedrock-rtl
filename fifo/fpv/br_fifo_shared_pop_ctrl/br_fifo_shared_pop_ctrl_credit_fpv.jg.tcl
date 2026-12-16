@@ -17,10 +17,10 @@ set PopMaxCredits $param_list(PopMaxCredits)
 set RegisterDeallocation $param_list(RegisterDeallocation)
 for {set i 0} {$i < $NumFifos} {incr i} {
   assume -name initial_value_legal_$i "credit_initial_pop\[$i\] <= $PopMaxCredits"
-  assume -name withhold_value_legal_$i "credit_withhold_pop\[$i\] <= credit_initial_pop\[$i\]"
+  assume -name withhold_value_legal_$i "credit_withhold_pop\[$i\] <= $PopMaxCredits"
   assume -name initial_value_during_reset_$i "\
     (rst || pop_receiver_in_reset) |-> credit_initial_pop\[$i\] <= $PopMaxCredits"
-  assume -name withhold_value_during_reset_$i "(rst || pop_receiver_in_reset) |-> credit_withhold_pop\[$i\] <= credit_initial_pop\[$i\]"
+  assume -name withhold_value_during_reset_$i "(rst || pop_receiver_in_reset) |-> credit_withhold_pop\[$i\] <= $PopMaxCredits"
 }
 assume -name no_head_valid_during_reset {(rst || pop_receiver_in_reset) |-> head_valid == 'd0}
 assume -name no_pop_credit_during_reset {(rst || pop_receiver_in_reset) |-> pop_credit == 'd0}

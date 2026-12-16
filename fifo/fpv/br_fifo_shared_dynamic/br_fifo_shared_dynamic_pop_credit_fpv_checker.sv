@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-// Pop-credit model for FIFOs where credit is consumed on an issue before the
-// corresponding pop_valid response returns. pop_issue marks an accepted read
-// request for one FIFO: it spends one receiver-owned credit when the request
-// launches, while pop_valid later returns that credit after the RAM response
-// latency. The generic pop-credit checker assumes issue and response coincide,
-// so keep this model local to this DUT.
+// A read spends a credit at issue. The receiver owns the credits not granted
+// at reset and earns a credit for each delivered response, even at zero latency.
 `include "br_asserts.svh"
 `include "br_registers.svh"
 
@@ -67,6 +63,9 @@ module br_fifo_shared_dynamic_pop_credit_fpv_checker #(
   `BR_ASSUME(credit_initial_pop_stable_a, $stable(credit_initial_pop))
   `BR_ASSUME(credit_withhold_pop_a, credit_withhold_pop <= MaxCredit)
   `BR_ASSUME(legal_pop_credit_a, pop_credit <= PopCreditMaxChange)
+  // A same-cycle response may return credit only if there is room before issue.
+  `BR_ASSUME_CR(pop_credit_fits_a, pop_credit != '0 |-> count_plus_credit <= ModelMaxCredit, clk,
+                link_rst)
   `BR_ASSUME_CR(pop_returns_owned_credit_a,
                 ModelWidth'(pop_credit) <= receiver_owned_credit + ModelWidth'($countones
                 (pop_valid)), clk, receiver_active_rst)

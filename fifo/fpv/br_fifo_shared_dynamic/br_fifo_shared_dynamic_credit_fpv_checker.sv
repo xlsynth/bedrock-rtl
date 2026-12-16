@@ -7,7 +7,7 @@
 // initially owns the remaining PopMaxCredits credits. There are no fairness or
 // eventual-drain assumptions. The push sender starts with zero credits.
 // Pushes may spend same-cycle returned credits, and a receiver may return a
-// credit on the cycle the associated pop response arrives.
+// credit on the response cycle if the counter has room before the current issue.
 //
 // pop_issue observes head_valid & head_ready. Credit is consumed and RAM storage
 // is released at this event; data is delivered DataRamReadLatency cycles later.

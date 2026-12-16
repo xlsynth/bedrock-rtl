@@ -75,6 +75,13 @@ module br_credit_receiver_fpv_monitor #(
                                                                                          ))
   `BR_ASSUME(no_spurious_pop_credit_a, (fv_max_credit - fv_pop_credit_cnt + $countones(pop_valid)
              ) >= pop_credit)
+  if (!RegisterPushOutputs) begin : gen_unregistered_push_credit
+    // A buffer may bypass a flit using a previously issued credit. It cannot
+    // return a credit issued combinationally in this same cycle.
+    logic [CounterWidth-1:0] fv_outstanding;
+    `BR_REGX(fv_outstanding, fv_outstanding + push_credit - pop_credit, clk, fv_rst)
+    `BR_ASSUME(no_same_cycle_credit_round_trip_a, !fv_rst |-> pop_credit <= fv_outstanding)
+  end
   `BR_ASSUME(legal_pop_credit_a, pop_credit <= PopCreditMaxChange)
 
   // ----------FV assertions----------

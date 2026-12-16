@@ -55,6 +55,26 @@ br_verilog_fpv_test_tools_suite(
     deps = [":br_credit_counter_fpv_monitor"],
 )
 
+# Exercise the single-debit ready path when the full count is all ones.
+br_verilog_fpv_test_tools_suite(
+    name = "br_credit_counter_test_no_withhold",
+    elab_opts = [
+        "-parameter MaxChange 1",
+        "-parameter EnableCoverWithhold 0",
+    ],
+    params = {
+        "MaxValue": [
+            "1",
+            "3",
+        ],
+    },
+    tools = {
+        "jg": "br_credit_counter_fpv.jg.tcl",
+    },
+    top = "br_credit_counter",
+    deps = [":br_credit_counter_fpv_monitor"],
+)
+
 br_verilog_fpv_test_tools_suite(
     name = "br_credit_counter_param_knobs_test_suite",
     elab_opts = [
@@ -351,6 +371,23 @@ br_verilog_fpv_test_tools_suite(
             "6",
         ],
     },
+    tools = {
+        "jg": "br_credit_sender_fpv.jg.tcl",
+    },
+    top = "br_credit_sender",
+    deps = [":br_credit_sender_fpv_monitor"],
+)
+
+# Exercise simultaneous send and credit return with withholding disabled.
+br_verilog_fpv_test_tools_suite(
+    name = "br_credit_sender_test_single_credit_no_withhold",
+    elab_opts = [
+        "-parameter MaxCredit 1",
+        "-parameter NumFlows 1",
+        "-parameter PopCreditMaxChange 1",
+        "-parameter RegisterPopOutputs 0",
+        "-parameter EnableCoverCreditWithhold 0",
+    ],
     tools = {
         "jg": "br_credit_sender_fpv.jg.tcl",
     },
