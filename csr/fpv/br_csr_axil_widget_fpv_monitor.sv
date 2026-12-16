@@ -180,12 +180,8 @@ module br_csr_axil_widget_fpv_monitor #(
   // Both reads and writes start the watchdog. Disabling it resets the elapsed
   // time but preserves the timeout phase; the threshold may change at any time.
   always_ff @(posedge clk) begin
-    if (rst || !timeout_en) begin
+    if (rst || !timeout_en || first_timeout || second_timeout || csr_resp_valid) begin
       timer <= '0;
-    end else if (first_timeout || second_timeout || csr_resp_valid) begin
-      // Reinitialization also counts the active edge. This value is retained
-      // while idle, matching the watchdog counter's reinit-and-increment mode.
-      timer <= {{TimerWidth{1'b0}}, csr_req_pending};
     end else if (csr_req_pending) begin
       timer <= timer + 1'b1;
     end
