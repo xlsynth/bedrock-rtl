@@ -262,6 +262,9 @@ module br_csr_axil_widget #(
 
   br_counter_incr #(
       .MaxValue(MaxTimeoutCycles),
+      // timer_active is usually high when timer_reset is asserted.
+      // Make sure we reset to 0 regardless.
+      .EnableReinitAndIncr(0),
       .EnableCoverZeroIncrement(0),
       .EnableWrap(0)
   ) br_counter_incr_timer (
