@@ -528,28 +528,35 @@ module br_amba_axi_shrinker #(
   logic ar_beat;
   logic r_last_beat;
 
-  assign read_index = wide_arid[InternalIdWidth-1:0];
-  assign resp_index = narrow_rid[InternalIdWidth-1:0];
+  if (MaxOutstandingReqs > 1) begin : gen_multi_outstanding
+    assign read_index = wide_arid[InternalIdWidth-1:0];
+    assign resp_index = narrow_rid[InternalIdWidth-1:0];
 
-  br_enc_bin2onehot #(
-      .NumValues(MaxOutstandingReqs)
-  ) br_enc_bin2onehot_read_index (
-      .clk,
-      .rst,
-      .in_valid(wide_arvalid),
-      .in(read_index),
-      .out(read_index_onehot)
-  );
+    br_enc_bin2onehot #(
+        .NumValues(MaxOutstandingReqs)
+    ) br_enc_bin2onehot_read_index (
+        .clk,
+        .rst,
+        .in_valid(wide_arvalid),
+        .in(read_index),
+        .out(read_index_onehot)
+    );
 
-  br_enc_bin2onehot #(
-      .NumValues(MaxOutstandingReqs)
-  ) br_enc_bin2onehot_resp_index (
-      .clk,
-      .rst,
-      .in_valid(narrow_rvalid),
-      .in(resp_index),
-      .out(resp_index_onehot)
-  );
+    br_enc_bin2onehot #(
+        .NumValues(MaxOutstandingReqs)
+    ) br_enc_bin2onehot_resp_index (
+        .clk,
+        .rst,
+        .in_valid(narrow_rvalid),
+        .in(resp_index),
+        .out(resp_index_onehot)
+    );
+  end else begin : gen_single_outstanding
+    assign read_index = '0;
+    assign resp_index = '0;
+    assign read_index_onehot = wide_arvalid;
+    assign resp_index_onehot = narrow_rvalid;
+  end
 
   assign read_index_available = !(|(read_active & read_index_onehot));
   assign ar_beat = wide_arvalid && wide_arready;
