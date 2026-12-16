@@ -166,6 +166,7 @@ module br_amba_axil_msi #(
 
   // Throttle counter
   br_counter_decr #(
+      .MaxValueWidth(ThrottleCntrWidth),
       .MaxValue({ThrottleCntrWidth{1'b1}}),
       .EnableSaturate(1),
       .MaxDecrement(1)

@@ -393,6 +393,7 @@ br_verilog_elab_and_lint_test_suite(
         "ThrottleCntrWidth": [
             "2",
             "4",
+            "33",
         ],
     },
     deps = [":br_amba_axil_msi"],
