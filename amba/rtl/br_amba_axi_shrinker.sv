@@ -661,7 +661,11 @@ module br_amba_axi_shrinker #(
 
   assign `BR_ZERO_EXT(narrow_rdata_int_ext, narrow_rdata_int)
   assign narrow_rresp_int_enum = br_amba::axi_resp_t'(narrow_rresp_int);
-  assign r_beat_index = narrow_rid_int[InternalIdWidth-1:0];
+  if (MaxOutstandingReqs == 1) begin : gen_single_outstanding_r_beat_index
+    assign r_beat_index = '0;
+  end else begin : gen_multi_outstanding_r_beat_index
+    assign r_beat_index = narrow_rid_int[InternalIdWidth-1:0];
+  end
 
   br_shift_left #(
       .NumSymbols(LanesPerWide),
