@@ -40,7 +40,7 @@ module br_amba_atb_funnel #(
   // Integration checks
   //------------------------------------------
   `BR_ASSERT_STATIC(num_sources_gte_2_a, NumSources >= 2)
-  `BR_ASSERT_STATIC(datawidth_supported_a, DataWidth >= 16 && $onehot(DataWidth))
+  `BR_ASSERT_STATIC(datawidth_legal_a, DataWidth >= 16 && $onehot(DataWidth))
   `BR_ASSERT_STATIC(userwidth_gte_1_a, UserWidth >= 1)
 
   //------------------------------------------
