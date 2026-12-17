@@ -134,6 +134,7 @@ module br_ram_flops_1r1w_mock #(
   logic mem_wr_valid;
   logic [AddressWidth-1:0] mem_wr_addr;
   logic [Width-1:0] mem_wr_data;
+  logic [NumWords-1:0] mem_wr_word_en;
   logic mem_rd_addr_valid;
   logic mem_rd_data_valid;
   logic [AddressWidth-1:0] mem_rd_addr;
@@ -141,16 +142,16 @@ module br_ram_flops_1r1w_mock #(
   logic [NumWords-1:0][WordWidth-1:0] mem[Depth];
 
   br_delay_valid #(
-      .Width(AddressWidth + Width),
+      .Width(AddressWidth + Width + NumWords),
       .NumStages(AddressDepthStages),
       .EnableAssertFinalNotValid(EnableAssertFinalNotValid)
   ) br_delay_valid_wr (
       .clk(wr_clk),  // ri lint_check_waive SAME_CLOCK_NAME
       .rst(wr_rst),
       .in_valid(wr_valid),
-      .in({wr_addr, wr_data}),
+      .in({wr_addr, wr_data, wr_word_en}),
       .out_valid(mem_wr_valid),
-      .out({mem_wr_addr, mem_wr_data}),
+      .out({mem_wr_addr, mem_wr_data, mem_wr_word_en}),
       .out_valid_stages(),  // unused
       .out_stages()  // unused
   );
@@ -186,7 +187,7 @@ module br_ram_flops_1r1w_mock #(
           end
         end else if (mem_wr_valid) begin
           for (int i = 0; i < NumWords; i++) begin
-            if (wr_word_en[i]) begin
+            if (mem_wr_word_en[i]) begin
               mem[mem_wr_addr][i] <= mem_wr_data_words[i];  // ri lint_check_waive VAR_INDEX_WRITE
             end
           end
@@ -196,7 +197,7 @@ module br_ram_flops_1r1w_mock #(
       always_ff @(posedge wr_clk) begin
         if (mem_wr_valid) begin
           for (int i = 0; i < NumWords; i++) begin
-            if (wr_word_en[i]) begin
+            if (mem_wr_word_en[i]) begin
               mem[mem_wr_addr][i] <= mem_wr_data_words[i];  // ri lint_check_waive VAR_INDEX_WRITE
             end
           end
@@ -222,7 +223,7 @@ module br_ram_flops_1r1w_mock #(
         end
       end
     end
-    `BR_UNUSED(wr_word_en)
+    `BR_UNUSED(mem_wr_word_en)
   end
 
   // Read port
@@ -240,7 +241,7 @@ module br_ram_flops_1r1w_mock #(
       always_comb begin
         mem_rd_bypass_data_words = mem_rd_data_words;
         for (int i = 0; i < NumWords; i++) begin
-          if (wr_word_en[i]) begin
+          if (mem_wr_word_en[i]) begin
             mem_rd_bypass_data_words[i] = mem_wr_data_words[i];
           end
         end
@@ -300,7 +301,7 @@ module br_ram_flops_1r1w_mock #(
       always_comb begin
         bypass_check_data_words = mem_rd_check_data_words;
         for (int i = 0; i < NumWords; i++) begin
-          if (wr_word_en[i]) begin
+          if (mem_wr_word_en[i]) begin
             bypass_check_data_words[i] = mem_wr_check_data_words[i];
           end
         end

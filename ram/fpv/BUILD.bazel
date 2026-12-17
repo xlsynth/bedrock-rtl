@@ -1050,3 +1050,33 @@ br_verilog_fpv_test_tools_suite(
     top = "br_ram_flops_1r1w_mock",
     deps = [":br_ram_flops_1r1w_mock_fpv_monitor"],
 )
+
+# Keep each write's word enables aligned with its pipelined address and data.
+br_verilog_fpv_test_tools_suite(
+    name = "br_ram_flops_1r1w_mock_test_pipelined_partial_write",
+    elab_opts = [
+        "-parameter Depth 2",
+        "-parameter Width 4",
+        "-parameter WordWidth 2",
+        "-parameter EnablePartialWrite 1",
+    ],
+    params = {
+        "AddressDepthStages": [
+            "1",
+            "2",
+        ],
+        "EnableMemReset": [
+            "0",
+            "1",
+        ],
+        "TileEnableBypass": [
+            "0",
+            "1",
+        ],
+    },
+    tools = {
+        "jg": "br_ram_flops_tile_1clk_fpv.jg.tcl",
+    },
+    top = "br_ram_flops_1r1w_mock",
+    deps = [":br_ram_flops_1r1w_mock_fpv_monitor"],
+)
