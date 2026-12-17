@@ -106,7 +106,7 @@ module br_counter_decr #(
   // Implementation
   //------------------------------------------
   localparam logic [MaxValueP1Width-1:0] MaxValueP1 = MaxValue + 1;
-  localparam bit IsMaxValueP1PowerOf2 = (MaxValueP1 & (MaxValueP1 - 1)) == 0;
+  localparam bit IsMaxValueP1PowerOf2 = (MaxValueP1 & (MaxValueP1 - 1)) == '0;
 
   logic [ValueWidth-1:0] value_temp;
   logic underflow;
