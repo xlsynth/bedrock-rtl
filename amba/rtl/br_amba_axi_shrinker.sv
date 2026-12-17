@@ -334,14 +334,20 @@ module br_amba_axi_shrinker #(
   // We need to save the original offset so that we know which of the
   // data lanes we should select the data and strobe from.
   // We need to know the size and burst so we know how much to increment
-  // the offset by each time.
-  // Finally, we need to know how much the size was reduced by so that we know
+  // the offset by each time and whether to wrap around.
+  // We need to know how much the size was reduced by so that we know
   // how many narrow beats each wide beat will be serialized to.
+  // Finally, for wrap specifically, we need to know when the wrap limit is reached
+  // within the wide beat and what to wrap back around to. If (len + 1) * 2 ^ size is
+  // larger than the wide beat, wrap_start is 0 and wrap_limit is (WIDE_BYTES - 2 ^ size),
+  // so the offset just wraps normally as if it was BURST_INCR.
   typedef struct packed {
     logic [ByteOffsetWidth-1:0] offset;
     logic [br_amba::AxiBurstSizeWidth-1:0] size;
     br_amba::axi_burst_type_t burst;
     logic [ShiftWidth-1:0] shift;
+    logic [ByteOffsetWidth-1:0] wrap_start;
+    logic [ByteOffsetWidth-1:0] wrap_limit;
   } tracking_info_t;
 
   logic write_fifo_push_valid;
@@ -350,13 +356,33 @@ module br_amba_axi_shrinker #(
   logic write_fifo_pop_valid;
   logic write_fifo_pop_ready;
   tracking_info_t write_fifo_pop_info;
+  logic [AddrWidth-1:0] narrow_awaddr_wrap_mask;
+  logic [AddrWidth-1:0] narrow_awaddr_wrap_boundary;
+  logic [AddrWidth-1:0] narrow_awaddr_wrap_limit;
+
+  // For BURST_WRAP transactions, the wrap boundary is the address aligned to
+  // the total size ((len + 1) * 2 ^ size). Since AXI specifies that length
+  // must be a power of two for BURST_WRAP, we can easily derive this by just
+  // calculating a mask of total size - 1 and then applying this to the address.
+  assign narrow_awaddr_wrap_mask =
+      // ri lint_check_waive VAR_SHIFT TRUNC_LSHIFT
+      ((narrow_awlen_int + 1'b1) << narrow_awsize_int) - 1'b1;
+  assign narrow_awaddr_wrap_boundary = narrow_awaddr_int & ~narrow_awaddr_wrap_mask;
+  assign narrow_awaddr_wrap_limit =
+      // ri lint_check_waive VAR_SHIFT TRUNC_LSHIFT
+      narrow_awaddr_wrap_boundary + (narrow_awlen_int << narrow_awsize_int);
 
   assign write_fifo_push_info = '{
           offset: narrow_awaddr_int[ByteOffsetWidth-1:0],
           size: narrow_awsize_int,
           burst: br_amba::axi_burst_type_t'(narrow_awburst_int),
-          shift: awsize_diff
+          shift: awsize_diff,
+          wrap_start: narrow_awaddr_wrap_boundary[ByteOffsetWidth-1:0],
+          wrap_limit: narrow_awaddr_wrap_limit[ByteOffsetWidth-1:0]
       };
+
+  `BR_UNUSED_NAMED(narrow_awaddr_wrap_limit_msb,
+                   narrow_awaddr_wrap_limit[AddrWidth-1:ByteOffsetWidth])
 
   // Fork the wide awvalid/awready to the narrow interface and the write FIFO
   br_flow_fork #(
@@ -462,6 +488,9 @@ module br_amba_axi_shrinker #(
       .size(write_fifo_pop_info.size),
       .burst(write_fifo_pop_info.burst),
       .shift(write_fifo_pop_info.shift),
+
+      .wrap_start(write_fifo_pop_info.wrap_start),
+      .wrap_limit(write_fifo_pop_info.wrap_limit),
 
       .beat_valid(narrow_w_int_beat),
       .beat_lane (w_data_sel),
@@ -582,6 +611,20 @@ module br_amba_axi_shrinker #(
   logic [InternalIdWidth-1:0] read_table_rd_addr;
   logic read_table_rd_data_valid;
   tracking_info_t read_table_rd_data;
+  logic [AddrWidth-1:0] narrow_araddr_wrap_mask;
+  logic [AddrWidth-1:0] narrow_araddr_wrap_boundary;
+  logic [AddrWidth-1:0] narrow_araddr_wrap_limit;
+
+  assign narrow_araddr_wrap_mask =
+      // ri lint_check_waive VAR_SHIFT TRUNC_LSHIFT
+      ((narrow_arlen_int + 1'b1) << narrow_arsize_int) - 1'b1;
+  assign narrow_araddr_wrap_boundary = narrow_araddr_int & ~narrow_araddr_wrap_mask;
+  assign narrow_araddr_wrap_limit =
+      // ri lint_check_waive VAR_SHIFT TRUNC_LSHIFT
+      narrow_araddr_wrap_boundary + (narrow_arlen_int << narrow_arsize_int);
+
+  `BR_UNUSED_NAMED(narrow_araddr_wrap_limit_msb,
+                   narrow_araddr_wrap_limit[AddrWidth-1:ByteOffsetWidth])
 
   assign read_table_wr_valid = ar_beat;
   assign read_table_wr_addr = read_index;
@@ -589,7 +632,9 @@ module br_amba_axi_shrinker #(
           offset: narrow_araddr_int[ByteOffsetWidth-1:0],
           size: narrow_arsize_int,
           burst: br_amba::axi_burst_type_t'(narrow_arburst_int),
-          shift: arsize_diff
+          shift: arsize_diff,
+          wrap_start: narrow_araddr_wrap_boundary[ByteOffsetWidth-1:0],
+          wrap_limit: narrow_araddr_wrap_limit[ByteOffsetWidth-1:0]
       };
 
   assign read_table_rd_addr_valid = narrow_rvalid;
@@ -728,6 +773,8 @@ module br_amba_axi_shrinker #(
         .size(read_table_rd_data.size),
         .burst(read_table_rd_data.burst),
         .shift(read_table_rd_data.shift),
+        .wrap_start(read_table_rd_data.wrap_start),
+        .wrap_limit(read_table_rd_data.wrap_limit),
         .beat_valid(tracker_beat_valid),
         .beat_lane(r_data_shift_per_req[i]),
         .beat_last(r_beat_last_per_req[i])

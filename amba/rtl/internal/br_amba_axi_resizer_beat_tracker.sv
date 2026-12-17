@@ -33,6 +33,9 @@ module br_amba_axi_resizer_beat_tracker #(
     input br_amba::axi_burst_type_t burst,
     input logic [ShiftWidth-1:0] shift,
 
+    input logic [ByteOffsetWidth-1:0] wrap_start,
+    input logic [ByteOffsetWidth-1:0] wrap_limit,
+
     input logic beat_valid,
     output logic [LaneSelWidth-1:0] beat_lane,
     output logic beat_last
@@ -49,10 +52,14 @@ module br_amba_axi_resizer_beat_tracker #(
   logic [2**ShiftWidth-1:0] beats_per_wide;
   logic [2**ShiftWidth-1:0] beats_per_wide_minus1_ext;
   logic [LaneSelWidth-1:0] beats_per_wide_minus1;
+  logic [ByteOffsetWidth-1:0] wrap_start_reg;
+  logic [ByteOffsetWidth-1:0] wrap_limit_reg;
 
   `BR_REGL(size_reg, size, start_valid)
   `BR_REGLI(burst_reg, burst, start_valid, br_amba::AxiBurstReserved)
   `BR_REGL(shift_reg, shift, start_valid)
+  `BR_REGL(wrap_start_reg, wrap_start, start_valid)
+  `BR_REGL(wrap_limit_reg, wrap_limit, start_valid)
 
   // ri lint_check_waive VAR_SHIFT
   assign beats_per_wide = 1'b1 << shift_reg;
@@ -70,14 +77,20 @@ module br_amba_axi_resizer_beat_tracker #(
   logic beat_offset_incr_valid;
   logic [2**br_amba::AxiBurstSizeWidth-1:0] beat_offset_incr_ext;
   logic [BeatOffsetIncrWidth-1:0] beat_offset_incr;
+  logic beat_offset_reinit;
   logic [ByteOffsetWidth-1:0] beat_offset_init_value;
+  logic beat_offset_wraparound;
 
   // Don't increment the offset for fixed burst type
-  assign beat_offset_incr_valid = beat_valid && burst_reg != br_amba::AxiBurstFixed;
+  assign beat_offset_incr_valid =
+      beat_valid && burst_reg != br_amba::AxiBurstFixed && !beat_offset_wraparound;
   // ri lint_check_waive VAR_SHIFT
   assign beat_offset_incr_ext = 1'b1 << size_reg;
   assign beat_offset_incr = beat_offset_incr_ext[BeatOffsetIncrWidth-1:0];
-  assign beat_offset_init_value = rst ? '0 : start_offset;
+  assign beat_offset_wraparound =
+      burst_reg == br_amba::AxiBurstWrap && beat_offset == wrap_limit_reg;
+  assign beat_offset_init_value = rst ? '0 : start_valid ? start_offset : wrap_start_reg;
+  assign beat_offset_reinit = start_valid || (beat_valid && beat_offset_wraparound);
 
   br_counter_incr #(
       .MaxValue(WideBytes - 1),
@@ -88,7 +101,7 @@ module br_amba_axi_resizer_beat_tracker #(
   ) br_counter_incr_beat_offset (
       .clk,
       .rst,
-      .reinit(start_valid),
+      .reinit(beat_offset_reinit),
       .initial_value(beat_offset_init_value),
       .incr_valid(beat_offset_incr_valid),
       .incr(beat_offset_incr),
