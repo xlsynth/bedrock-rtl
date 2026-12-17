@@ -528,28 +528,35 @@ module br_amba_axi_shrinker #(
   logic ar_beat;
   logic r_last_beat;
 
-  assign read_index = wide_arid[InternalIdWidth-1:0];
-  assign resp_index = narrow_rid[InternalIdWidth-1:0];
+  if (MaxOutstandingReqs > 1) begin : gen_multi_outstanding
+    assign read_index = wide_arid[InternalIdWidth-1:0];
+    assign resp_index = narrow_rid[InternalIdWidth-1:0];
 
-  br_enc_bin2onehot #(
-      .NumValues(MaxOutstandingReqs)
-  ) br_enc_bin2onehot_read_index (
-      .clk,
-      .rst,
-      .in_valid(wide_arvalid),
-      .in(read_index),
-      .out(read_index_onehot)
-  );
+    br_enc_bin2onehot #(
+        .NumValues(MaxOutstandingReqs)
+    ) br_enc_bin2onehot_read_index (
+        .clk,
+        .rst,
+        .in_valid(wide_arvalid),
+        .in(read_index),
+        .out(read_index_onehot)
+    );
 
-  br_enc_bin2onehot #(
-      .NumValues(MaxOutstandingReqs)
-  ) br_enc_bin2onehot_resp_index (
-      .clk,
-      .rst,
-      .in_valid(narrow_rvalid),
-      .in(resp_index),
-      .out(resp_index_onehot)
-  );
+    br_enc_bin2onehot #(
+        .NumValues(MaxOutstandingReqs)
+    ) br_enc_bin2onehot_resp_index (
+        .clk,
+        .rst,
+        .in_valid(narrow_rvalid),
+        .in(resp_index),
+        .out(resp_index_onehot)
+    );
+  end else begin : gen_single_outstanding
+    assign read_index = '0;
+    assign resp_index = '0;
+    assign read_index_onehot = wide_arvalid;
+    assign resp_index_onehot = narrow_rvalid;
+  end
 
   assign read_index_available = !(|(read_active & read_index_onehot));
   assign ar_beat = wide_arvalid && wide_arready;
@@ -654,7 +661,11 @@ module br_amba_axi_shrinker #(
 
   assign `BR_ZERO_EXT(narrow_rdata_int_ext, narrow_rdata_int)
   assign narrow_rresp_int_enum = br_amba::axi_resp_t'(narrow_rresp_int);
-  assign r_beat_index = narrow_rid_int[InternalIdWidth-1:0];
+  if (MaxOutstandingReqs == 1) begin : gen_single_outstanding_r_beat_index
+    assign r_beat_index = '0;
+  end else begin : gen_multi_outstanding_r_beat_index
+    assign r_beat_index = narrow_rid_int[InternalIdWidth-1:0];
+  end
 
   br_shift_left #(
       .NumSymbols(LanesPerWide),
@@ -810,7 +821,9 @@ module br_amba_axi_shrinker #(
           br_amba::AxiBurstLenWidth + br_amba::AxiBurstSizeWidth +
           br_amba::AxiBurstTypeWidth + br_amba::AxiProtWidth +
           ARUserWidth
-        )
+        ),
+        // A stalled AR occupies the only read slot, blocking the next push.
+        .EnableCoverPushBackpressure(MaxOutstandingReqs > 1)
     ) br_flow_reg_fwd_narrow_ar (
         .clk,
         .rst,

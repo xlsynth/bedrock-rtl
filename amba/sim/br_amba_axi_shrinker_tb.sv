@@ -591,43 +591,45 @@ module br_amba_axi_shrinker_tb;
       expect_wide_b(2'b11, AxiRespOkay, 1'b0);
     join
 
-    $display("Checking multiple write transactions inflight");
+    if (MaxOutstandingReqs >= 2) begin
+      $display("Checking multiple write transactions inflight");
 
-    fork
-      begin
-        send_wide_aw(12'h120, 2'b00, 8'h01, 3'd0, 3'b111, 1'b0);
-        send_wide_aw(12'h122, 2'b01, 8'h00, 3'd1, 3'b111, 1'b0);
-      end
-      begin
-        expect_narrow_aw(12'h120, 2'b00, 8'h01, 3'd0, 3'b111, 1'b0);
-        expect_narrow_aw(12'h122, 2'b01, 8'h01, 3'd0, 3'b111, 1'b0);
-      end
-    join
+      fork
+        begin
+          send_wide_aw(12'h120, 2'b00, 8'h01, 3'd0, 3'b111, 1'b0);
+          send_wide_aw(12'h122, 2'b01, 8'h00, 3'd1, 3'b111, 1'b0);
+        end
+        begin
+          expect_narrow_aw(12'h120, 2'b00, 8'h01, 3'd0, 3'b111, 1'b0);
+          expect_narrow_aw(12'h122, 2'b01, 8'h01, 3'd0, 3'b111, 1'b0);
+        end
+      join
 
-    fork
-      begin
-        send_wide_w(32'h44332211, 4'b0001, 1'b0, 1'b0);
-        send_wide_w(32'h88776655, 4'b0010, 1'b1, 1'b0);
-        send_wide_w(32'hCCBBAA99, 4'b1100, 1'b1, 1'b0);
-      end
-      begin
-        expect_narrow_w(8'h11, 1'b1, 1'b0, 1'b0);
-        expect_narrow_w(8'h66, 1'b1, 1'b1, 1'b0);
-        expect_narrow_w(8'hBB, 1'b1, 1'b0, 1'b0);
-        expect_narrow_w(8'hCC, 1'b1, 1'b1, 1'b0);
-      end
-    join
+      fork
+        begin
+          send_wide_w(32'h44332211, 4'b0001, 1'b0, 1'b0);
+          send_wide_w(32'h88776655, 4'b0010, 1'b1, 1'b0);
+          send_wide_w(32'hCCBBAA99, 4'b1100, 1'b1, 1'b0);
+        end
+        begin
+          expect_narrow_w(8'h11, 1'b1, 1'b0, 1'b0);
+          expect_narrow_w(8'h66, 1'b1, 1'b1, 1'b0);
+          expect_narrow_w(8'hBB, 1'b1, 1'b0, 1'b0);
+          expect_narrow_w(8'hCC, 1'b1, 1'b1, 1'b0);
+        end
+      join
 
-    fork
-      begin
-        send_narrow_b(2'b01, AxiRespOkay, 1'b0);
-        send_narrow_b(2'b00, AxiRespSlverr, 1'b0);
-      end
-      begin
-        expect_wide_b(2'b01, AxiRespOkay, 1'b0);
-        expect_wide_b(2'b00, AxiRespSlverr, 1'b0);
-      end
-    join
+      fork
+        begin
+          send_narrow_b(2'b01, AxiRespOkay, 1'b0);
+          send_narrow_b(2'b00, AxiRespSlverr, 1'b0);
+        end
+        begin
+          expect_wide_b(2'b01, AxiRespOkay, 1'b0);
+          expect_wide_b(2'b00, AxiRespSlverr, 1'b0);
+        end
+      join
+    end
 
     $display("Checking shrinking read transaction");
     fork
@@ -699,33 +701,35 @@ module br_amba_axi_shrinker_tb;
       end
     join
 
-    $display("Checking multiple read transactions inflight");
-    fork
-      begin
-        send_wide_ar(12'h202, 2'b10, 8'h01, 3'd0, 3'b111, 1'b0);
-        send_wide_ar(12'h204, 2'b11, 8'h00, 3'd1, 3'b111, 1'b0);
-      end
-      begin
-        expect_narrow_ar(12'h202, 2'b10, 8'h01, 3'd0, 3'b111, 1'b0);
-        expect_narrow_ar(12'h204, 2'b11, 8'h01, 3'd0, 3'b111, 1'b0);
-      end
-    join
+    if (MaxOutstandingReqs >= 2) begin
+      $display("Checking multiple read transactions inflight");
+      fork
+        begin
+          send_wide_ar(12'h202, 2'b10, 8'h01, 3'd0, 3'b111, 1'b0);
+          send_wide_ar(12'h204, 2'b11, 8'h00, 3'd1, 3'b111, 1'b0);
+        end
+        begin
+          expect_narrow_ar(12'h202, 2'b10, 8'h01, 3'd0, 3'b111, 1'b0);
+          expect_narrow_ar(12'h204, 2'b11, 8'h01, 3'd0, 3'b111, 1'b0);
+        end
+      join
 
-    fork
-      begin
-        // Interleaved responses
-        send_narrow_r(2'b11, 8'h44, AxiRespOkay, 1'b0, 1'b0);
-        send_narrow_r(2'b10, 8'h66, AxiRespOkay, 1'b0, 1'b0);
-        send_narrow_r(2'b11, 8'h55, AxiRespOkay, 1'b1, 1'b0);
-        send_narrow_r(2'b10, 8'h77, AxiRespOkay, 1'b1, 1'b0);
-      end
-      begin
-        // Response for ID b11 should be held until the second narrow response arrives
-        expect_wide_r(2'b10, 32'h00660000, AxiRespOkay, 1'b0, 1'b0);
-        expect_wide_r(2'b11, 32'h00005544, AxiRespOkay, 1'b1, 1'b0);
-        expect_wide_r(2'b10, 32'h77000000, AxiRespOkay, 1'b1, 1'b0);
-      end
-    join
+      fork
+        begin
+          // Interleaved responses
+          send_narrow_r(2'b11, 8'h44, AxiRespOkay, 1'b0, 1'b0);
+          send_narrow_r(2'b10, 8'h66, AxiRespOkay, 1'b0, 1'b0);
+          send_narrow_r(2'b11, 8'h55, AxiRespOkay, 1'b1, 1'b0);
+          send_narrow_r(2'b10, 8'h77, AxiRespOkay, 1'b1, 1'b0);
+        end
+        begin
+          // Response for ID b11 should be held until the second narrow response arrives
+          expect_wide_r(2'b10, 32'h00660000, AxiRespOkay, 1'b0, 1'b0);
+          expect_wide_r(2'b11, 32'h00005544, AxiRespOkay, 1'b1, 1'b0);
+          expect_wide_r(2'b10, 32'h77000000, AxiRespOkay, 1'b1, 1'b0);
+        end
+      join
+    end
 
     td.finish();
   end

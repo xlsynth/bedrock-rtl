@@ -131,6 +131,11 @@ module br_amba_axi_shrinker_fpv_monitor #(
 
   // ABVIP should send more than DUT to test backpressure.
   localparam int MaxPending = MaxOutstandingReqs + WriteFifoDepth + 2;
+  // The R scoreboard counts completed beats. One can wait in the narrow R
+  // register and another in the optional wide R register, even for one request.
+  localparam int ReadBeatMaxPending = br_math::max2(
+      MaxOutstandingReqs, RegisterWideOutputs ? 2 : 1
+  );
   localparam int WriteMaxPending = MaxOutstandingReqs + WriteFifoDepth;
   localparam int WriteWMaxPending = WriteMaxPending * LanesPerWide;
 
@@ -169,6 +174,7 @@ module br_amba_axi_shrinker_fpv_monitor #(
   logic [ByteOffsetWidth-1:0] fv_w_offset_after_wide_beat;
   logic [LanesPerWide-1:0] fv_narrow_w_pred_vld;
   logic [LanesPerWide-1:0][WPayloadWidth-1:0] fv_narrow_w_pred_payloads;
+  logic [InternalIdWidth-1:0] fv_arid_idx;
   logic [InternalIdWidth-1:0] fv_rid_idx;
   logic [ByteOffsetWidth-1:0] fv_wide_ar_offset;
   logic [BeatOffsetIncrWidth-1:0] fv_r_offset_incr_cfg;
@@ -326,7 +332,9 @@ module br_amba_axi_shrinker_fpv_monitor #(
   // must be seen before the next wide beat is expected on the output.
   assign fv_wide_ar_hs = wide_arvalid && wide_arready;
   assign fv_narrow_r_hs = narrow_rvalid && narrow_rready;
-  assign fv_rid_idx = narrow_rid[InternalIdWidth-1:0];
+  // A single slot is shared by all AXI IDs. Keep the full ID in the payload.
+  assign fv_arid_idx = MaxOutstandingReqs == 1 ? '0 : wide_arid[InternalIdWidth-1:0];
+  assign fv_rid_idx = MaxOutstandingReqs == 1 ? '0 : narrow_rid[InternalIdWidth-1:0];
   assign fv_wide_ar_offset = wide_araddr[ByteOffsetWidth-1:0];
   // A wide beat is formed from 2**(wide_arsize - narrow_arsize) narrow beats.
   assign fv_r_offset_incr_cfg = BeatOffsetIncrWidth'(1'b1) << fv_narrow_arsize;
@@ -358,13 +366,13 @@ module br_amba_axi_shrinker_fpv_monitor #(
     if (fv_wide_ar_hs) begin
       // A new accepted AR seeds the slot's reconstruction parameters and
       // clears any partial wide beat state for that internal request slot.
-      fv_r_is_fixed_next[wide_arid[InternalIdWidth-1:0]] = wide_arburst == br_amba::AxiBurstFixed;
-      fv_r_offset_next[wide_arid[InternalIdWidth-1:0]] = fv_wide_ar_offset;
-      fv_r_offset_incr_next[wide_arid[InternalIdWidth-1:0]] = fv_r_offset_incr_cfg;
-      fv_r_beats_per_wide_next[wide_arid[InternalIdWidth-1:0]] = fv_r_beats_per_wide_cfg;
-      fv_r_beats_remaining_next[wide_arid[InternalIdWidth-1:0]] = fv_r_beats_per_wide_cfg;
-      fv_wide_rdata_saved_next[wide_arid[InternalIdWidth-1:0]] = '0;
-      fv_wide_rresp_rank_saved_next[wide_arid[InternalIdWidth-1:0]] = '0;
+      fv_r_is_fixed_next[fv_arid_idx] = wide_arburst == br_amba::AxiBurstFixed;
+      fv_r_offset_next[fv_arid_idx] = fv_wide_ar_offset;
+      fv_r_offset_incr_next[fv_arid_idx] = fv_r_offset_incr_cfg;
+      fv_r_beats_per_wide_next[fv_arid_idx] = fv_r_beats_per_wide_cfg;
+      fv_r_beats_remaining_next[fv_arid_idx] = fv_r_beats_per_wide_cfg;
+      fv_wide_rdata_saved_next[fv_arid_idx] = '0;
+      fv_wide_rresp_rank_saved_next[fv_arid_idx] = '0;
     end
 
     if (fv_narrow_r_hs) begin
@@ -411,7 +419,7 @@ module br_amba_axi_shrinker_fpv_monitor #(
       .IN_CHUNKS(1),
       .OUT_CHUNKS(1),
       .SINGLE_CLOCK(1),
-      .MAX_PENDING(MaxOutstandingReqs)
+      .MAX_PENDING(ReadBeatMaxPending)
   ) r_sb (
       .clk(clk),
       .rstN(!rst),
