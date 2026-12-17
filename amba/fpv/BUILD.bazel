@@ -303,6 +303,25 @@ br_verilog_fpv_test_tools_suite(
     deps = [":br_amba_axil_msi_fpv_monitor"],
 )
 
+# Exercise thresholds above the 32-bit counter parameter boundary.
+br_verilog_fpv_test_tools_suite(
+    name = "br_amba_axil_msi_wide_throttle",
+    elab_opts = [
+        "-parameter ThrottleCntrWidth 33",
+    ],
+    params = {
+        "DataWidth": [
+            "32",
+            "64",
+        ],
+    },
+    tools = {
+        "jg": "br_amba_axil_msi_fpv.jg.tcl",
+    },
+    top = "br_amba_axil_msi",
+    deps = [":br_amba_axil_msi_fpv_monitor"],
+)
+
 # Bedrock-RTL AXI Upstream (Manager) Isolator
 
 verilog_library(
