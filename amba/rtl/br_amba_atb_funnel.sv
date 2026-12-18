@@ -10,7 +10,7 @@
 
 module br_amba_atb_funnel #(
     parameter int NumSources = 2,  // Must be at least 2
-    parameter int DataWidth = 32,  // Must be at least 1
+    parameter int DataWidth = 32,  // Must be a power of two and at least 16 bits
     parameter int UserWidth = 1,  // Must be at least 1
     // If 1, ensure that the dst_atready signal is registered. This ensures there is no
     // combinational path from dst_atready to src_atready.
@@ -40,7 +40,7 @@ module br_amba_atb_funnel #(
   // Integration checks
   //------------------------------------------
   `BR_ASSERT_STATIC(num_sources_gte_2_a, NumSources >= 2)
-  `BR_ASSERT_STATIC(datawidth_gte_1_a, DataWidth >= 1)
+  `BR_ASSERT_STATIC(datawidth_legal_a, DataWidth >= 16 && $onehot(DataWidth))
   `BR_ASSERT_STATIC(userwidth_gte_1_a, UserWidth >= 1)
 
   //------------------------------------------
