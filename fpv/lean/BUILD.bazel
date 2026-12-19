@@ -1,0 +1,237 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+# Tested with Lean 4.36.0 and Yosys 0.70+286 with the slang plugin on PATH.
+# bazel test //fpv/lean:all_proofs --test_env=PATH
+# Use an individual module name in place of all_proofs for one configuration.
+# These proofs trust synthesis and BTOR2 translation. They compare two-state
+# transition functions, including unconstrained inputs introduced by -x.
+
+# Package order matters to Slang. Sort each top's remaining dependencies for a stable export.
+_PRELUDE = [
+    "pkg/br_math_pkg.sv",
+    "pkg/br_ecc_secded_pkg.sv",
+    "amba/rtl/br_amba_pkg.sv",
+    "cdc/rtl/br_cdc_pkg.sv",
+    "lfsr/rtl/br_lfsr_taps.sv",
+    "gate/rtl/br_gate_mock.sv",
+    "misc/rtl/br_misc_tieoff_one.sv",
+    "misc/rtl/br_misc_tieoff_zero.sv",
+    "misc/rtl/br_misc_unused.sv",
+]
+
+_FLOW = [
+    "flow/rtl/br_flow_reg_fwd.sv",
+    "flow/rtl/internal/br_flow_checks_valid_data_impl.sv",
+    "flow/rtl/internal/br_flow_checks_valid_data_intg.sv",
+]
+
+_AXI = _FLOW + [
+    "counter/rtl/br_counter.sv",
+    "counter/rtl/br_counter_incr.sv",
+    "delay/rtl/br_delay_shift_reg.sv",
+    "delay/rtl/br_delay_valid.sv",
+    "demux/rtl/br_demux_bin.sv",
+    "enc/rtl/br_enc_bin2onehot.sv",
+    "fifo/rtl/br_fifo_ctrl_1r1w.sv",
+    "fifo/rtl/br_fifo_flops.sv",
+    "fifo/rtl/internal/br_fifo_pop_ctrl.sv",
+    "fifo/rtl/internal/br_fifo_pop_ctrl_core.sv",
+    "fifo/rtl/internal/br_fifo_push_ctrl.sv",
+    "fifo/rtl/internal/br_fifo_push_ctrl_core.sv",
+    "fifo/rtl/internal/br_fifo_staging_buffer.sv",
+    "flow/rtl/br_flow_fork.sv",
+    "flow/rtl/br_flow_fork_select_multihot.sv",
+    "mux/rtl/br_mux_bin_structured_gates.sv",
+    "mux/rtl/br_mux_onehot.sv",
+    "ram/rtl/br_ram_addr_decoder.sv",
+    "ram/rtl/br_ram_data_rd_pipe.sv",
+    "ram/rtl/br_ram_flops.sv",
+    "ram/rtl/br_ram_flops_tile.sv",
+]
+
+_ROUTING = _AXI + [
+    "arb/rtl/internal/br_arb_lru_internal.sv",
+    "arb/rtl/internal/br_arb_pairwise_core_internal.sv",
+    "arb/rtl/internal/br_lru_state_internal.sv",
+    "flow/rtl/br_flow_demux_select_unstable.sv",
+]
+
+_CASES = {
+    "br_amba_axi2axil": (
+        "",
+        _PRELUDE + sorted(_AXI + [
+            "amba/rtl/br_amba_axi2axil.sv",
+            "amba/rtl/internal/br_amba_axi2axil_core.sv",
+            "flow/rtl/br_flow_join.sv",
+            "flow/rtl/br_flow_join_select_multihot.sv",
+            "flow/rtl/br_flow_reg_both.sv",
+            "flow/rtl/br_flow_reg_rev.sv",
+        ]),
+    ),
+    "br_amba_axi_demux": (
+        "-GSingleIdOnly=1 -GRegisterDownstreamAxOutputs=0 -GRegisterDownstreamWOutputs=0 -GAwMaxOutstandingPerId=1 -GArMaxOutstandingPerId=1",
+        _PRELUDE + sorted(_ROUTING + [
+            "amba/rtl/br_amba_axi_demux.sv",
+            "amba/rtl/internal/br_amba_axi_demux_req_tracker.sv",
+            "arb/rtl/br_arb_grant_hold.sv",
+            "arb/rtl/br_arb_lru.sv",
+            "flow/rtl/br_flow_reg_rev.sv",
+        ]),
+    ),
+    "br_amba_axi_isolate_sub": (
+        "-GMaxAxiBurstLen=1 -GAwMaxOutstanding=4 -GArMaxOutstanding=4 -GAwAxiIdCount=1 -GArAxiIdCount=1 -GUseDynamicFifoForReadTracker=0",
+        _PRELUDE + sorted(_ROUTING + [
+            "amba/rtl/br_amba_axi_isolate_sub.sv",
+            "amba/rtl/internal/br_amba_iso_ds_fsm.sv",
+            "amba/rtl/internal/br_amba_iso_resp_tracker.sv",
+            "amba/rtl/internal/br_amba_iso_wdata_align.sv",
+            "arb/rtl/br_arb_multi_rr.sv",
+            "arb/rtl/br_arb_rr.sv",
+            "arb/rtl/internal/br_arb_rr_internal.sv",
+            "arb/rtl/internal/br_rr_state_internal.sv",
+            "delay/rtl/br_delay.sv",
+            "enc/rtl/br_enc_countones.sv",
+            "enc/rtl/br_enc_onehot2bin.sv",
+            "enc/rtl/br_enc_priority_dynamic.sv",
+            "enc/rtl/br_enc_priority_encoder.sv",
+            "fifo/rtl/br_fifo_shared_dynamic_ctrl.sv",
+            "fifo/rtl/br_fifo_shared_dynamic_flops.sv",
+            "fifo/rtl/br_fifo_shared_pop_ctrl.sv",
+            "fifo/rtl/br_fifo_shared_pop_ctrl_ext_arbiter.sv",
+            "fifo/rtl/internal/br_fifo_shared_dynamic_ptr_mgr.sv",
+            "fifo/rtl/internal/br_fifo_shared_dynamic_push_ctrl.sv",
+            "fifo/rtl/internal/br_fifo_shared_read_xbar.sv",
+            "flow/rtl/br_flow_join.sv",
+            "flow/rtl/br_flow_join_select_multihot.sv",
+            "flow/rtl/br_flow_mux_select_unstable.sv",
+            "flow/rtl/internal/br_flow_arb_core.sv",
+            "flow/rtl/internal/br_flow_mux_core.sv",
+            "multi_xfer/rtl/br_multi_xfer_distributor_rr.sv",
+            "multi_xfer/rtl/br_multi_xfer_reg_fwd.sv",
+            "multi_xfer/rtl/internal/br_multi_xfer_checks_sendable_data_impl.sv",
+            "multi_xfer/rtl/internal/br_multi_xfer_checks_sendable_data_intg.sv",
+            "multi_xfer/rtl/internal/br_multi_xfer_distributor_core.sv",
+            "mux/rtl/br_mux_bin.sv",
+            "shift/rtl/br_shift_left.sv",
+            "shift/rtl/br_shift_right.sv",
+            "shift/rtl/br_shift_rotate.sv",
+            "tracker/rtl/br_tracker_freelist.sv",
+            "tracker/rtl/br_tracker_linked_list_ctrl.sv",
+        ]),
+    ),
+    "br_amba_axi_shrinker": (
+        "-GIdWidth=2 -GMaxOutstandingReqs=2",
+        _PRELUDE + sorted(_AXI + [
+            "amba/rtl/br_amba_axi_shrinker.sv",
+            "amba/rtl/internal/br_amba_axi_resizer_beat_tracker.sv",
+            "flow/rtl/br_flow_reg_none.sv",
+            "mux/rtl/br_mux_bin.sv",
+            "shift/rtl/br_shift_left.sv",
+        ]),
+    ),
+    "br_csr_cdc": (
+        "-GDataWidth=64",
+        _PRELUDE + sorted(_FLOW + [
+            "cdc/rtl/br_cdc_bit_pulse.sv",
+            "cdc/rtl/br_cdc_bit_toggle.sv",
+            "cdc/rtl/br_cdc_reg.sv",
+            "cdc/rtl/internal/br_cdc_reg_pop.sv",
+            "cdc/rtl/internal/br_cdc_reg_push.sv",
+            "csr/rtl/br_csr_cdc.sv",
+            "delay/rtl/br_delay_nr.sv",
+        ]),
+    ),
+}
+
+# Lower both sampled clocks in the CDC. Expand the shrinker's feedback
+# at bit granularity and reject any remaining combinational loop.
+_EXTRA = {
+    "br_csr_cdc": ["clk2fflogic"],
+    "br_amba_axi_shrinker": [
+        "techmap t:$and t:$or t:$mux t:$xor t:$not",
+        "opt_clean",
+        "scc -expect 0",
+    ],
+}
+
+[
+    write_file(
+        name = top + "_export",
+        out = top + ".ys",
+        content = [
+            "read_slang -j 1 --top %s --ignore-assertions -DBR_PPA_SYNTHESIS -DBR_DISABLE_INTG_CHECKS -Idesign/macros %s %s" %
+            (
+                top,
+                params,
+                " ".join(["design/" + path for path in sources]),
+            ),
+            "hierarchy -check -top " + top,
+            "proc",
+            "flatten",
+            "opt",
+            "memory -nomap",
+            "opt_clean",
+            "pmuxtree",
+            # The JSON backend sorts the design before BTOR2 assigns state indices.
+            "write_json net.json",
+            "memory_nordff",
+        ] + _EXTRA.get(top, []) + [
+            "dffunmap",
+            "write_btor -x original.btor2",
+        ],
+    )
+    for top, (params, sources) in _CASES.items()
+]
+
+write_file(
+    name = "check",
+    out = "check.sh",
+    content = [
+        "#!/usr/bin/env bash",
+        "set -euo pipefail",
+        'cd "$TEST_TMPDIR"',
+        'ln -s "$TEST_SRCDIR/$TEST_WORKSPACE" design',
+        'top="$1"',
+        'proofs="design/fpv/lean"',
+        'yosys -m slang -q -s "$proofs/$top.ys"',
+        'lean --run "$proofs/Btor.lean" original.btor2 > Rtl.lean',
+        "sha256sum original.btor2 Rtl.lean",
+        'cp "$proofs/Symbolic.lean" .',
+        "export LEAN_PATH=.",
+        "lean -o Symbolic.olean Symbolic.lean",
+        "lean -o Rtl.olean Rtl.lean",
+        'lean -DwarningAsError=true "$proofs/$top.lean"',
+    ],
+    is_executable = True,
+)
+
+[
+    sh_test(
+        name = top,
+        size = "large",
+        timeout = "eternal",
+        srcs = [":check"],
+        args = [top],
+        data = [
+            ":" + top + "_export",
+            "Btor.lean",
+            "Symbolic.lean",
+            top + ".lean",
+            "//:rtl_srcs",
+        ],
+        tags = [
+            "lean",
+            "manual",
+        ],
+    )
+    for top in _CASES
+]
+
+test_suite(
+    name = "all_proofs",
+    tags = ["manual"],
+    tests = [":" + top for top in _CASES],
+)
