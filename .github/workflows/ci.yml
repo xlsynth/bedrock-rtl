@@ -138,7 +138,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # bazel-contrib/setup-bazel v0.19.0
       - name: Set up Bazel dependency caches
-        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
+        uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab
         with:
           bazelisk-cache: true
           # Disk snapshots are restored/saved separately below: setup-bazel's
@@ -383,7 +383,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # bazel-contrib/setup-bazel v0.19.0
       - name: Restore Bazel dependency caches
-        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
+        uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab
         with:
           bazelisk-cache: true
           repository-cache: true
@@ -472,7 +472,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # bazel-contrib/setup-bazel v0.19.0
       - name: Restore Bazel dependency caches
-        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
+        uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab
         with:
           bazelisk-cache: true
           repository-cache: true
@@ -640,7 +640,7 @@ jobs:
         run: docker load --input /tmp/bedrock-rtl-dev.tar
       # bazel-contrib/setup-bazel v0.19.0
       - name: Set up Bazel caches
-        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
+        uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab
         with:
           bazelisk-cache: true
           repository-cache: true
